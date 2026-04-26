@@ -252,30 +252,90 @@ const dayArr=['mon','tue','wed','thu','fri'];
 function renderDay(){
   const wk=W[cW2],day=wk.days[cD];
   const col=document.getElementById('ecol');
-  const di=dayArr.indexOf(cD);
+  const di=['mon','tue','wed','thu','fri'].indexOf(cD);
   const dnames=['Day I','Day II','Day III','Day IV','Day V'];
   const ddays=['Monday','Tuesday','Wednesday','Thursday','Friday'];
-  let h=`<div class="phd"><div class="pey">${ddays[di]} · ${dnames[di]} · Week ${cW2}</div><div class="pttl">${day.title}</div><div class="pdesc">${day.desc}</div></div><div class="wkp ${wk.pill}">· Week ${cW2} ·</div>`;
-  if(day.cardioOpen){h+=`<div class="cc rev"><div class="cci">${day.cardioOpen.icon}</div><div class="ccn">${day.cardioOpen.name}</div><div class="ccd">${day.cardioOpen.desc}</div><div class="ccu">${day.cardioOpen.dur}</div></div>`;}
-  let n=0;
-  day.sections.forEach(sec=>{
-    h+=`<div class="sdiv"><div class="sline"></div><div class="slbl">${sec.lbl}</div><div class="sline"></div></div>`;
-    sec.exs.forEach(ex=>{
+  let h='<div class="phd">'
+    +'<div class="pey">'+ddays[di]+' · '+dnames[di]+' · Week '+cW2+'</div>'
+    +'<div class="pttl">'+day.title+'</div>'
+    +'<div class="pdesc">'+day.desc+'</div></div>'
+    +'<div class="wkp '+wk.pill+'">· Week '+cW2+' ·</div>';
+  if(day.cardioOpen){
+    var co=day.cardioOpen;
+    h+='<div class="cc rev"><div class="cci">'+co.icon+'</div>'
+      +'<div class="ccn">'+co.name+'</div>'
+      +'<div class="ccd">'+co.desc+'</div>'
+      +'<div class="ccu">'+co.dur+'</div></div>';
+  }
+  // Store exercises in a lookup for safe onclick access
+  window._exs=[];
+  var n=0;
+  day.sections.forEach(function(sec){
+    h+='<div class="sdiv"><div class="sline"></div><div class="slbl">'+sec.lbl+'</div><div class="sline"></div></div>';
+    sec.exs.forEach(function(ex){
       n++;
-      const id=`e${cW2}${cD}${n}`;
-      const ws=ex.w<60?ex.w+'s':ex.w===60?'1 min':ex.w+'s';
-      const rs=ex.r+'s rest';
-      const chipsHtml=ex.chips?`<div class="wtr">${ex.chips.map((c,i)=>`<div class="wtc"><div class="wtd" style="background:${i===0?'var(--sage)':i===1?'var(--blush)':'var(--sagl)'}"></div>${c}</div>`).join('')}</div>`:'';
-      h+=`<div class="ec rev" id="${id}"><div class="ehd" onclick="document.getElementById('${id}').classList.toggle('xo')"><div class="enum">${String(n).padStart(2,'0')}</div><div class="einf"><div class="enm">${ex.n}</div><div class="etgs"><span class="tag tw">${ws}</span><span class="tag tr">${rs}</span><span class="tag tn">${ex.rds} rounds</span><span class="tag ${ex.wc}">${ex.wt}</span></div></div><button class="ego" onclick="loadEx(event,${ex.w},${ex.r},${ex.rds},${JSON.stringify(ex.n)})">▶ Start</button><div class="echv">▾</div></div><div class="ebd"><div class="hlbl">How to do it</div><ul class="steps">${ex.steps.map(s=>`<li>${s}</li>`).join('')}</ul>${chipsHtml}<div class="enote">${ex.note}</div></div></div>`;
+      var id='e'+cW2+cD+n;
+      var exIdx=window._exs.length;
+      window._exs.push(ex);
+      var ws=ex.w<60?ex.w+'s':ex.w===60?'1 min':ex.w+'s';
+      var rs=ex.r+'s rest';
+      var stepsHtml='';
+      ex.steps.forEach(function(s){ stepsHtml+='<li>'+s+'</li>'; });
+      var chipsHtml='';
+      if(ex.chips){
+        var colors=['var(--sage)','var(--blush)','var(--sagl)'];
+        ex.chips.forEach(function(c,ci){
+          chipsHtml+='<div class="wtc"><div class="wtd" style="background:'+colors[ci%3]+'"></div>'+c+'</div>';
+        });
+        chipsHtml='<div class="wtr">'+chipsHtml+'</div>';
+      }
+      h+='<div class="ec rev" id="'+id+'">'
+        +'<div class="ehd" onclick="toggleEx(''+id+'')">'
+        +'<div class="enum">'+String(n).padStart(2,'0')+'</div>'
+        +'<div class="einf">'
+        +'<div class="enm">'+ex.n+'</div>'
+        +'<div class="etgs">'
+        +'<span class="tag tw">'+ws+'</span>'
+        +'<span class="tag tr">'+rs+'</span>'
+        +'<span class="tag tn">'+ex.rds+' rounds</span>'
+        +'<span class="tag '+ex.wc+'">'+ex.wt+'</span>'
+        +'</div></div>'
+        +'<button class="ego" onclick="startEx(event,'+exIdx+')">▶ Start</button>'
+        +'<div class="echv">▾</div></div>'
+        +'<div class="ebd">'
+        +'<div class="hlbl">How to do it</div>'
+        +'<ul class="steps">'+stepsHtml+'</ul>'
+        +chipsHtml
+        +'<div class="enote">'+ex.note+'</div>'
+        +'</div></div>';
     });
   });
-  if(day.cardioClose){h+=`<div class="cc rev"><div class="cci">${day.cardioClose.icon}</div><div class="ccn">${day.cardioClose.name}</div><div class="ccd">${day.cardioClose.desc}</div><div class="ccu">${day.cardioClose.dur}</div></div>`;}
+  if(day.cardioClose){
+    var cc=day.cardioClose;
+    h+='<div class="cc rev"><div class="cci">'+cc.icon+'</div>'
+      +'<div class="ccn">'+cc.name+'</div>'
+      +'<div class="ccd">'+cc.desc+'</div>'
+      +'<div class="ccu">'+cc.dur+'</div></div>';
+  }
   col.innerHTML=h;
-  dayArr.forEach(d=>{const el=document.getElementById('df'+d);if(el&&W[cW2].days[d])el.textContent=W[cW2].days[d].focus;});
-  setTimeout(()=>{document.querySelectorAll('.rev').forEach((el,i)=>{setTimeout(()=>el.classList.add('show'),i*50);});},40);
+  ['mon','tue','wed','thu','fri'].forEach(function(d){
+    var el=document.getElementById('df'+d);
+    if(el&&W[cW2].days[d])el.textContent=W[cW2].days[d].focus;
+  });
+  setTimeout(function(){
+    var els=document.querySelectorAll('.rev');
+    els.forEach(function(el,i){ setTimeout(function(){ el.classList.add('show'); },i*50); });
+  },40);
   resetTimer();
 }
-function setDay(d){cD=d;document.querySelectorAll('.dtab').forEach(t=>t.classList.remove('active'));document.querySelector('[onclick="setDay(''+d+'')"]').classList.add('active');renderDay();}
-function setWeek(w){cW2=w;document.querySelectorAll('.wtab').forEach((b,i)=>b.classList.toggle('active',['A','B','C','D'][i]===w));const m=wkMeta[w];document.getElementById('wsl').textContent=m.label;document.getElementById('wsd').textContent=m.desc;document.getElementById('wsb').textContent=m.badge;renderDay();}
+function toggleEx(id){document.getElementById(id).classList.toggle('xo');}
+function startEx(e,idx){
+  e.stopPropagation();
+  var ex=window._exs[idx];
+  if(!ex)return;
+  loadEx(e,ex.w,ex.r,ex.rds,ex.n);
+}
+function setDay(d){cD=d;document.querySelectorAll('.dtab').forEach((t,i)=>{t.classList.remove('active');if(['mon','tue','wed','thu','fri'][i]===d)t.classList.add('active');});renderDay();}
+function setWeek(w){cW2=w;document.querySelectorAll('.wtab').forEach(function(b,i){b.classList.toggle('active',['A','B','C','D'][i]===w);});const m=wkMeta[w];document.getElementById('wsl').textContent=m.label;document.getElementById('wsd').textContent=m.desc;document.getElementById('wsb').textContent=m.badge;renderDay();}
 uiU();setWeek('A');
 </script></body></html>
